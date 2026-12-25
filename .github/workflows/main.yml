@@ -1,0 +1,34 @@
+name: publish
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract site to root
+        run: |
+          set -e
+          if [ -f index.html ]; then echo "index.html already present"; exit 0; fi
+          curl -L -o /tmp/publish-ready.zip https://github.com/faruk2135/ftx-leads-2026-12-25-100/releases/download/publish/publish-ready.zip
+          rm -rf /tmp/extracted && mkdir -p /tmp/extracted
+          unzip -q /tmp/publish-ready.zip -d /tmp/extracted
+          src=/tmp/extracted
+          if [ ! -f "$src/index.html" ]; then
+            f=$(find "$src" -name index.html | head -n 1)
+            echo "nested index: $f"
+            if [ -n "$f" ]; then src=$(dirname "$f"); fi
+          fi
+          rm -rf "$src/.github" "$src/.git"
+          rm -f README.md
+          cp -a "$src"/. .
+          touch .nojekyll
+          ls -la
+          test -f index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish site contents to root"
+          git push
